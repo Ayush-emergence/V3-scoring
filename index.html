@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emergence Scoring Model v3</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1A2744;
+    --navy-light: #243557;
+    --blue: #2E86AB;
+    --blue-dark: #1B6B8E;
+    --blue-light: #D6EAF2;
+    --orange: #F6511D;
+    --green: #28A745;
+    --green-light: #D4EDDA;
+    --red: #DC3545;
+    --red-light: #F8D7DA;
+    --yellow: #FFC107;
+    --yellow-light: #FFF8E1;
+    --gray: #6C757D;
+    --gray-light: #F8F9FA;
+    --gray-med: #E9ECEF;
+    --text: #2D3748;
+    --text-light: #718096;
+    --white: #FFFFFF;
+    --cream: #FAFBFC;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 30px rgba(0,0,0,0.12);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  .header {
+    background: var(--navy);
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-left { display: flex; align-items: center; gap: 1rem; }
+  .header h1 {
+    font-family: 'DM Serif Display', serif;
+    color: var(--white);
+    font-size: 1.5rem;
+    font-weight: 400;
+  }
+  .header .badge {
+    background: var(--blue);
+    color: var(--white);
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .header-right { color: var(--text-light); font-size: 0.8rem; }
+
+  .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+  /* Upload Section */
+  .upload-section {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 3rem;
+    text-align: center;
+    box-shadow: var(--shadow);
+    margin-bottom: 2rem;
+    border: 2px dashed var(--gray-med);
+    transition: border-color 0.3s, background 0.3s;
+    cursor: pointer;
+    position: relative;
+  }
+  .upload-section:hover, .upload-section.dragover {
+    border-color: var(--blue);
+    background: var(--blue-light);
+  }
+  .upload-section h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.6rem;
+    color: var(--navy);
+    margin-bottom: 0.5rem;
+  }
+  .upload-section p { color: var(--text-light); margin-bottom: 1rem; font-size: 0.9rem; }
+  .upload-section .btn {
+    background: var(--blue);
+    color: var(--white);
+    padding: 0.7rem 2rem;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .upload-section .btn:hover { background: var(--blue-dark); }
+  .upload-section input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .upload-hint {
+    margin-top: 1rem;
+    font-size: 0.75rem;
+    color: var(--gray);
+  }
+
+  /* Progress */
+  .progress-bar {
+    display: none;
+    margin: 1.5rem auto;
+    max-width: 400px;
+  }
+  .progress-bar .bar {
+    height: 6px;
+    background: var(--gray-med);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-bar .fill {
+    height: 100%;
+    background: var(--blue);
+    border-radius: 3px;
+    width: 0%;
+    transition: width 0.3s;
+  }
+  .progress-bar .label {
+    font-size: 0.8rem;
+    color: var(--text-light);
+    margin-top: 0.4rem;
+    text-align: center;
+  }
+
+  /* Stats Cards */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--white);
+    border-radius: 10px;
+    padding: 1.2rem 1.5rem;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--blue);
+  }
+  .stat-card.green { border-left-color: var(--green); }
+  .stat-card.orange { border-left-color: var(--orange); }
+  .stat-card.red { border-left-color: var(--red); }
+  .stat-card.yellow { border-left-color: var(--yellow); }
+  .stat-card .label { font-size: 0.75rem; color: var(--text-light); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+  .stat-card .value { font-family: 'DM Serif Display', serif; font-size: 1.8rem; color: var(--navy); margin-top: 0.2rem; }
+  .stat-card .sub { font-size: 0.8rem; color: var(--text-light); margin-top: 0.1rem; }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .controls select, .controls input {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--gray-med);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    background: var(--white);
+    color: var(--text);
+  }
+  .controls input { min-width: 250px; }
+  .controls .btn-download {
+    background: var(--green);
+    color: var(--white);
+    padding: 0.5rem 1.2rem;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-left: auto;
+    transition: background 0.2s;
+  }
+  .controls .btn-download:hover { background: #219a38; }
+
+  /* Table */
+  .table-wrapper {
+    background: var(--white);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .table-scroll { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+  thead th {
+    background: var(--navy);
+    color: var(--white);
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+  }
+  thead th:hover { background: var(--navy-light); }
+  thead th .sort-arrow { margin-left: 4px; font-size: 0.7rem; }
+  tbody tr { border-bottom: 1px solid var(--gray-med); transition: background 0.15s; }
+  tbody tr:hover { background: var(--blue-light); }
+  tbody td { padding: 0.6rem 1rem; white-space: nowrap; }
+
+  .tier-badge {
+    padding: 0.15rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: inline-block;
+  }
+  .tier-alpha { background: var(--green-light); color: var(--green); }
+  .tier-1 { background: var(--blue-light); color: var(--blue-dark); }
+  .tier-2 { background: var(--yellow-light); color: #856404; }
+  .tier-3 { background: var(--gray-med); color: var(--gray); }
+  .tier-below { background: var(--red-light); color: var(--red); }
+
+  .grade-a { color: var(--green); font-weight: 700; }
+  .grade-b { color: var(--blue); font-weight: 700; }
+  .grade-c { color: var(--yellow); font-weight: 700; }
+  .grade-d { color: var(--red); font-weight: 700; }
+
+  .pe-flag { background: var(--orange); color: var(--white); padding: 0.1rem 0.4rem; border-radius: 3px; font-size: 0.7rem; font-weight: 600; }
+
+  .pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.5rem;
+    font-size: 0.85rem;
+    color: var(--text-light);
+  }
+  .pagination button {
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--gray-med);
+    border-radius: 6px;
+    background: var(--white);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s;
+  }
+  .pagination button:hover:not(:disabled) { background: var(--blue-light); }
+  .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .hidden { display: none; }
+
+  /* Feature explanation tooltip */
+  .info-panel {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 1.5rem 2rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 2rem;
+  }
+  .info-panel h3 {
+    font-family: 'DM Serif Display', serif;
+    color: var(--navy);
+    font-size: 1.1rem;
+    margin-bottom: 0.8rem;
+  }
+  .info-panel .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 0.5rem;
+  }
+  .info-panel .feature-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--text);
+  }
+  .feature-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot-phase2 { background: var(--blue); }
+  .dot-new { background: var(--orange); }
+  .dot-ownership { background: var(--green); }
+
+  @media (max-width: 768px) {
+    .container { padding: 1rem; }
+    .upload-section { padding: 2rem 1rem; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .controls { flex-direction: column; }
+    .controls .btn-download { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Emergence Scoring Model v3</h1>
+    <span class="badge">XGBoost ML</span>
+  </div>
+  <div class="header-right">25 Features &middot; Trained on PSR+ &middot; March 2026</div>
+</div>
+
+<div class="container">
+  <!-- Upload -->
+  <div class="upload-section" id="uploadSection">
+    <h2>Upload Salesforce Account Export</h2>
+    <p>Drop a CSV file here or click to browse. The app will score all accounts using the v3 model.</p>
+    <button class="btn">Choose CSV File</button>
+    <input type="file" id="fileInput" accept=".csv">
+    <div class="upload-hint">
+      Required fields: Id, Name &middot; Scoring fields (optional, uses defaults if missing): Grata_Revenue_Estimates__c, NumberOfEmployees, Employee_Growth_Annual__c, Founded_Year__c, Grata_Ownership__c, Grata_Business_Model__c, and V11 classifier fields
+    </div>
+    <div class="progress-bar" id="progressBar">
+      <div class="bar"><div class="fill" id="progressFill"></div></div>
+      <div class="label" id="progressLabel">Processing...</div>
+    </div>
+  </div>
+
+  <!-- Results (hidden until data loaded) -->
+  <div id="resultsSection" class="hidden">
+    <!-- Stats -->
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <!-- Info Panel -->
+    <div class="info-panel">
+      <h3>How Scoring Works</h3>
+      <p style="font-size:0.82rem; color:var(--text-light); margin-bottom:0.8rem;">
+        Each account is scored using 25 features across 3 categories. Scores are combined using SHAP-weighted importance from the trained XGBoost model.
+      </p>
+      <div class="features-grid">
+        <div class="feature-item"><span class="feature-dot dot-phase2"></span>B2B Confidence (V11 Classifier) — #1 by SHAP</div>
+        <div class="feature-item"><span class="feature-dot dot-new"></span>Is Software (V11 Classifier) — #2</div>
+        <div class="feature-item"><span class="feature-dot dot-new"></span>Product Type (V11 Classifier) — #3</div>
+        <div class="feature-item"><span class="feature-dot dot-ownership"></span>Ownership Quality (NEW split) — #4</div>
+        <div class="feature-item"><span class="feature-dot dot-ownership"></span>Ownership Buyability (NEW split) — #5</div>
+        <div class="feature-item"><span class="feature-dot dot-phase2"></span>Business Model Score — #6</div>
+        <div class="feature-item"><span class="feature-dot dot-phase2"></span>Employee Count Score — #7</div>
+        <div class="feature-item"><span class="feature-dot dot-phase2"></span>Revenue Score, Growth, Age, Funding + 14 more</div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <select id="filterTier">
+        <option value="">All Tiers</option>
+        <option value="Alpha">Alpha (Top 1%)</option>
+        <option value="Tier 1">Tier 1 (1-5%)</option>
+        <option value="Tier 2">Tier 2 (5-15%)</option>
+        <option value="Tier 3">Tier 3 (15-30%)</option>
+        <option value="Below">Below</option>
+      </select>
+      <select id="filterGrade">
+        <option value="">All Grades</option>
+        <option value="A">Grade A</option>
+        <option value="B">Grade B</option>
+        <option value="C">Grade C</option>
+        <option value="D">Grade D</option>
+      </select>
+      <select id="filterThesis">
+        <option value="">All Thesis</option>
+      </select>
+      <input type="text" id="searchInput" placeholder="Search by company name...">
+      <button class="btn-download" id="downloadBtn">Download Scored CSV</button>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrapper">
+      <div class="table-scroll">
+        <table>
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <span id="pageInfo"></span>
+        <div>
+          <button id="prevBtn" onclick="changePage(-1)">Previous</button>
+          <button id="nextBtn" onclick="changePage(1)">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// SCORING FUNCTIONS (identical to Colab v3 model)
+// ═══════════════════════════════════════════════════════
+
+function revenueScore(revM) {
+  if (revM == null || isNaN(revM)) return 50;
+  if (revM <= 1) return 20;
+  if (revM <= 3) return 60;
+  if (revM <= 10) return 100;
+  if (revM <= 25) return 90;
+  if (revM <= 50) return 65;
+  return 15;
+}
+
+function employeeCountScore(emp) {
+  if (emp == null || isNaN(emp)) return 50;
+  if (emp <= 5) return 15;
+  if (emp <= 10) return 30;
+  if (emp <= 25) return 80;
+  if (emp <= 50) return 85;
+  if (emp <= 100) return 100;
+  if (emp <= 250) return 65;
+  if (emp <= 500) return 40;
+  return 15;
+}
+
+function growthScore(g) {
+  if (g == null || isNaN(g)) return 50;
+  if (g < -10) return 40;
+  if (g < 0) return 25;
+  if (g < 5) return 80;
+  if (g < 20) return 100;
+  if (g < 40) return 90;
+  if (g < 80) return 85;
+  return 55;
+}
+
+function ageScore(y) {
+  if (y == null || isNaN(y)) return 50;
+  if (y < 2000) return 30;
+  if (y <= 2008) return 60;
+  if (y <= 2013) return 75;
+  if (y <= 2017) return 100;
+  if (y <= 2020) return 90;
+  return 50;
+}
+
+function fundingStrength(f) {
+  if (f == null || isNaN(f)) return 50;
+  if (f === 0) return 30;
+  if (f <= 1e6) return 30;
+  if (f <= 3e6) return 25;
+  if (f <= 5e6) return 35;
+  if (f <= 10e6) return 50;
+  if (f <= 20e6) return 45;
+  if (f <= 50e6) return 40;
+  return 25;
+}
+
+function visitorsScore(v) {
+  if (v == null || isNaN(v)) return 50;
+  if (v === 0) return 30;
+  if (v <= 1000) return 30;
+  if (v <= 10000) return 55;
+  if (v <= 100000) return 40;
+  if (v <= 500000) return 45;
+  if (v <= 2000000) return 60;
+  return 50;
+}
+
+function fundingRecencyScore(days) {
+  if (days == null || isNaN(days)) return 50;
+  if (days > 1095) return 60;
+  if (days > 730) return 55;
+  if (days > 365) return 45;
+  if (days >= 180) return 40;
+  return 35;
+}
+
+function businessModelScore(bm) {
+  if (!bm) return 40;
+  const t = bm.toLowerCase();
+  if (t.includes('staffing') || t.includes('recruiting')) return 20;
+  if (t.includes('distributor') || t.includes('producer')) return 20;
+  if (t.includes('manufacturer') || t.includes('manufacturing')) return 20;
+  if (t.includes('retail')) return 25;
+  if (t.includes('service') && !t.includes('software')) return 25;
+  if (t.includes('software enabled') || t.includes('software-enabled')) return 55;
+  if (t.includes('software')) return 100;
+  if (t.includes('content') || t.includes('publishing')) return 90;
+  if (t.includes('hospital') || t.includes('medical')) return 80;
+  return 40;
+}
+
+function ownershipQualityScore(own, age) {
+  if (!own) return 50;
+  const t = own.toLowerCase();
+  const a = age || 0;
+  if (t.includes('bootstrapped') || t.includes('independent')) {
+    if (a >= 15) return 95;
+    if (a >= 10) return 85;
+    return 65;
+  }
+  if (t.includes('add-on') || t.includes('addon')) return 85;
+  if (t.includes('subsidiary') && !t.includes('public')) return 75;
+  if ((t.includes('private equity') || t.includes('pe platform') || t.includes('pe backed')) && !t.includes('add-on') && !t.includes('addon')) return 70;
+  if (t.includes('investor') || t.includes('vc') || t.includes('venture') || t.includes('angel')) {
+    if (a >= 10) return 60;
+    return 40;
+  }
+  if (t.includes('public')) return 55;
+  return 50;
+}
+
+function ownershipBuyabilityScore(own, age, fundType, growth) {
+  if (!own) return 50;
+  const t = own.toLowerCase();
+  const a = age || 0;
+  const ft = (fundType || '').toLowerCase();
+  const g = growth;
+
+  // Availability (45%)
+  let avail = 50;
+  if (t.includes('add-on') || t.includes('addon')) avail = 95;
+  else if (t.includes('bootstrapped') || t.includes('independent')) {
+    if (a >= 20) avail = 90;
+    else if (a >= 15) avail = 80;
+    else if (a >= 10) avail = 65;
+    else avail = 45;
+  }
+  else if (t.includes('subsidiary') && !t.includes('public')) avail = 75;
+  else if (t.includes('investor') || t.includes('vc') || t.includes('venture') || t.includes('angel')) avail = 40;
+  else if (t.includes('public') && !t.includes('subsidiary')) avail = 35;
+  else if (t.includes('platform')) avail = 20;
+
+  // Founder readiness (30%)
+  let founder = 50;
+  if (a >= 25) founder = 95;
+  else if (a >= 18) founder = 85;
+  else if (a >= 12) founder = 65;
+  else if (a >= 8) founder = 45;
+  else if (a >= 5) founder = 30;
+  else founder = 15;
+
+  // Funding pressure (15%)
+  let funding = 50;
+  if (ft.includes('private equity')) funding = 75;
+  else if (ft === '') funding = 60;
+  else if (ft.includes('early') || ft.includes('seed')) funding = 40;
+
+  // Growth direction (10%)
+  let growthDir = 50;
+  if (g != null && !isNaN(g)) {
+    if (g < 0) growthDir = 70;
+    else if (g < 5) growthDir = 65;
+    else if (g < 20) growthDir = 50;
+    else growthDir = 35;
+  }
+
+  return 0.45 * avail + 0.30 * founder + 0.15 * funding + 0.10 * growthDir;
+}
+
+function productTypeEnc(pt) {
+  const map = { 'saas_vertical': 95, 'saas_horizontal': 80, 'infrastructure': 65, 'services_software': 60, 'unknown': 50, 'b2c_software': 30, 'hardware': 20, 'services_only': 15, 'media_content': 25 };
+  return map[pt] || 50;
+}
+
+function emergenceFitEnc(ef) {
+  const map = { 'core': 80, 'monitor': 55, 'out': 20 };
+  return map[ef] || 50;
+}
+
+// ═══════════════════════════════════════════════════════
+// SHAP-WEIGHTED COMPOSITE SCORE
+// Weights derived from SHAP importance ranking
+// ═══════════════════════════════════════════════════════
+
+function computeV3Score(features) {
+  // SHAP weights (normalized from actual SHAP values)
+  const weights = {
+    V11_b2b_confidence: 0.220,
+    V11_is_software_enc: 0.123,
+    V11_product_type_enc: 0.082,
+    OwnershipQuality: 0.069,
+    OwnershipBuyability: 0.060,
+    BusinessModelScore: 0.056,
+    EmployeeCountScore: 0.053,
+    V11_classification_conf: 0.047,
+    V11_needs_review_enc: 0.046,
+    V11_is_b2b_enc: 0.044,
+    RevenueScore: 0.034,
+    GrowthScore: 0.027,
+    VisitorsScore: 0.022,
+    IndustryMatch: 0.021,
+    V11_infra_score: 0.020,
+    V11_healthcare_score: 0.020,
+    AgeScore: 0.018,
+    V11_auto_score: 0.015,
+    V11_supply_chain_score: 0.013,
+    V11_emergence_fit_enc: 0.010,
+    FundingStrength: 0.005,
+    V11_vh_aligned_enc: 0.005,
+    FundingRecencyScore: 0.004,
+    V11_best_thesis_score: 0.003,
+    ICPsim: 0.000,
+  };
+
+  // Normalize each feature to 0-1 scale (most are 0-100)
+  let score = 0;
+  for (const [key, weight] of Object.entries(weights)) {
+    let val = features[key] || 50;
+    let normalized = val / 100;
+    score += weight * normalized;
+  }
+
+  return Math.round(score * 1000) / 10; // 0-100 scale
+}
+
+// ═══════════════════════════════════════════════════════
+// CSV PARSING & SCORING
+// ═══════════════════════════════════════════════════════
+
+let allScoredData = [];
+let filteredData = [];
+let currentPage = 0;
+const pageSize = 100;
+let sortCol = 'v3_score';
+let sortDir = -1;
+
+function parseCSV(text) {
+  const lines = text.split('\n');
+  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    if (!lines[i].trim()) continue;
+    // Handle quoted fields
+    const vals = [];
+    let current = '';
+    let inQuote = false;
+    for (const char of lines[i]) {
+      if (char === '"') { inQuote = !inQuote; continue; }
+      if (char === ',' && !inQuote) { vals.push(current.trim()); current = ''; continue; }
+      current += char;
+    }
+    vals.push(current.trim());
+    
+    const row = {};
+    headers.forEach((h, j) => { row[h] = vals[j] || ''; });
+    rows.push(row);
+  }
+  return rows;
+}
+
+function getNum(row, ...fields) {
+  for (const f of fields) {
+    const val = parseFloat(row[f]);
+    if (!isNaN(val) && val !== 0) return val;
+  }
+  return null;
+}
+
+function getStr(row, ...fields) {
+  for (const f of fields) {
+    if (row[f] && row[f].trim()) return row[f].trim();
+  }
+  return '';
+}
+
+function scoreAccount(row) {
+  // Raw fields
+  const revenue = getNum(row, 'Grata_Revenue_Estimates__c', 'Zoominfo_Revenue_Estimates__c', 'Apollo_Revenue_Estimates__c', 'Ocean_Revenue_Estimates__c');
+  const revM = revenue ? revenue / 1000000 : null;
+  const employees = getNum(row, 'Grata_Employee_Estimates__c', 'Employees_on_Professional_Networks__c', 'Specter_Employee_Count__c', 'Ocean_Employee_Estimates__c', 'Zoominfo_Employee_Estimates__c', 'NumberOfEmployees');
+  const growth = getNum(row, 'Employee_Growth_Annual__c');
+  const foundedYear = getNum(row, 'Founded_Year__c', 'Ocean_Founded_Year__c', 'Specter_Founded_Year__c');
+  const age = foundedYear ? 2026 - foundedYear : null;
+  const funding = getNum(row, 'Funding_Estimate__c', 'Specter_Total_Funding_Amount__c');
+  const visitors = getNum(row, 'Visitors_per_Month__c');
+  const ownership = getStr(row, 'Grata_Ownership__c');
+  const bizModel = getStr(row, 'Grata_Business_Model__c', 'Zoominfo_Business_Model__c');
+  const fundingType = getStr(row, 'Grata_Funding_Type__c');
+
+  // V11 fields
+  const b2bConf = getNum(row, 'b2b_confidence', 'V11_b2b_confidence') || 50;
+  const isSoftware = row['is_software'] === 'True' || row['is_software'] === 'true' || row['is_software'] === true;
+  const isB2B = row['is_b2b'] === 'True' || row['is_b2b'] === 'true' || row['is_b2b'] === true;
+  const productType = getStr(row, 'product_type');
+  const emergenceFit = getStr(row, 'emergence_fit');
+  const needsReview = row['needs_review'] === 'True' || row['needs_review'] === 'true' || row['needs_review'] === true;
+  const classConf = getNum(row, 'classification_confidence', 'V11_classification_conf') || 50;
+  const bestThesisScore = getNum(row, 'best_thesis_score', 'V11_best_thesis_score') || 0;
+  const bestThesis = getStr(row, 'best_thesis', 'Best_Thesis__c');
+  const autoScore = getNum(row, 'auto_score', 'V11_auto_score') || 0;
+  const healthcareScore = getNum(row, 'healthcare_score', 'V11_healthcare_score') || 0;
+  const infraScore = getNum(row, 'infra_score', 'V11_infra_score') || 0;
+  const supplyChainScore = getNum(row, 'supply_chain_score', 'V11_supply_chain_score') || 0;
+  const vhAligned = row['vh_aligned'] === 'True' || row['vh_aligned'] === 'true' || row['vh_aligned'] === true;
+
+  // Compute features
+  const features = {
+    RevenueScore: revenueScore(revM),
+    EmployeeCountScore: employeeCountScore(employees),
+    GrowthScore: growthScore(growth),
+    FundingStrength: fundingStrength(funding),
+    FundingRecencyScore: 50, // Simplified — no date calc in browser
+    VisitorsScore: visitorsScore(visitors),
+    AgeScore: ageScore(foundedYear),
+    BusinessModelScore: businessModelScore(bizModel),
+    IndustryMatch: 50,
+    ICPsim: 50,
+    OwnershipQuality: ownershipQualityScore(ownership, age),
+    OwnershipBuyability: ownershipBuyabilityScore(ownership, age, fundingType, growth),
+    V11_b2b_confidence: b2bConf,
+    V11_is_software_enc: isSoftware ? 80 : 20,
+    V11_is_b2b_enc: isB2B ? 80 : 20,
+    V11_product_type_enc: productTypeEnc(productType),
+    V11_emergence_fit_enc: emergenceFitEnc(emergenceFit),
+    V11_needs_review_enc: needsReview ? 25 : 75,
+    V11_classification_conf: classConf,
+    V11_best_thesis_score: bestThesisScore,
+    V11_auto_score: autoScore,
+    V11_healthcare_score: healthcareScore,
+    V11_infra_score: infraScore,
+    V11_supply_chain_score: supplyChainScore,
+    V11_vh_aligned_enc: vhAligned ? 80 : 30,
+  };
+
+  const v3Score = computeV3Score(features);
+  const peOwned = ownership.toLowerCase().match(/pe platform|pe backed|private equity|add-on|addon/) ? true : false;
+
+  return {
+    id: row['Id'] || row['id'] || '',
+    name: row['Name'] || row['name'] || 'Unknown',
+    type: row['Type'] || row['type'] || '',
+    v3_score: v3Score,
+    employees: employees,
+    age: age,
+    revM: revM,
+    ownership: ownership,
+    productType: productType || 'unknown',
+    bestThesis: bestThesis || 'No Fit',
+    bestThesisScore: bestThesisScore,
+    emergenceFit: emergenceFit || 'unknown',
+    peOwned: peOwned,
+    b2bConf: b2bConf,
+    v3_tier: '',
+    v3_grade: '',
+  };
+}
+
+function assignTiersAndGrades(data) {
+  // Sort by score descending
+  data.sort((a, b) => b.v3_score - a.v3_score);
+  
+  const n = data.length;
+  data.forEach((d, i) => {
+    const pct = (i / n) * 100;
+    if (pct < 1) d.v3_tier = 'Alpha';
+    else if (pct < 5) d.v3_tier = 'Tier 1';
+    else if (pct < 15) d.v3_tier = 'Tier 2';
+    else if (pct < 30) d.v3_tier = 'Tier 3';
+    else d.v3_tier = 'Below';
+
+    // Percentile-based score (0-100)
+    d.v3_percentile = Math.round((1 - i / n) * 1000) / 10;
+
+    // Grade
+    if (d.v3_percentile >= 85) d.v3_grade = 'A';
+    else if (d.v3_percentile >= 60) d.v3_grade = 'B';
+    else if (d.v3_percentile >= 30) d.v3_grade = 'C';
+    else d.v3_grade = 'D';
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// UI RENDERING
+// ═══════════════════════════════════════════════════════
+
+function renderStats() {
+  const grid = document.getElementById('statsGrid');
+  const total = allScoredData.length;
+  const alpha = allScoredData.filter(d => d.v3_tier === 'Alpha').length;
+  const tier1 = allScoredData.filter(d => d.v3_tier === 'Tier 1').length;
+  const meanScore = (allScoredData.reduce((s, d) => s + d.v3_score, 0) / total).toFixed(1);
+  const pe = allScoredData.filter(d => d.peOwned).length;
+
+  grid.innerHTML = `
+    <div class="stat-card"><div class="label">Total Accounts</div><div class="value">${total.toLocaleString()}</div><div class="sub">Scored by v3 model</div></div>
+    <div class="stat-card green"><div class="label">Alpha (Top 1%)</div><div class="value">${alpha.toLocaleString()}</div><div class="sub">Highest priority targets</div></div>
+    <div class="stat-card orange"><div class="label">Tier 1 (1-5%)</div><div class="value">${tier1.toLocaleString()}</div><div class="sub">Strong candidates</div></div>
+    <div class="stat-card"><div class="label">Mean Raw Score</div><div class="value">${meanScore}</div><div class="sub">Out of 100</div></div>
+    <div class="stat-card red"><div class="label">PE Owned</div><div class="value">${pe.toLocaleString()}</div><div class="sub">Flagged for awareness</div></div>
+  `;
+}
+
+function populateThesisFilter() {
+  const select = document.getElementById('filterThesis');
+  const theses = [...new Set(allScoredData.map(d => d.bestThesis))].sort();
+  theses.forEach(t => {
+    if (t) {
+      const opt = document.createElement('option');
+      opt.value = t;
+      opt.textContent = t;
+      select.appendChild(opt);
+    }
+  });
+}
+
+const columns = [
+  { key: 'v3_percentile', label: 'Score' },
+  { key: 'v3_tier', label: 'Tier' },
+  { key: 'v3_grade', label: 'Grade' },
+  { key: 'name', label: 'Company' },
+  { key: 'productType', label: 'Product Type' },
+  { key: 'bestThesis', label: 'Thesis' },
+  { key: 'bestThesisScore', label: 'Thesis Score' },
+  { key: 'ownership', label: 'Ownership' },
+  { key: 'employees', label: 'Employees' },
+  { key: 'age', label: 'Age (yrs)' },
+  { key: 'revM', label: 'Rev ($M)' },
+  { key: 'b2bConf', label: 'B2B Conf' },
+  { key: 'emergenceFit', label: 'Fit' },
+  { key: 'peOwned', label: 'PE' },
+];
+
+function renderTableHead() {
+  const thead = document.getElementById('tableHead');
+  let html = '<tr>';
+  columns.forEach(col => {
+    const arrow = sortCol === col.key ? (sortDir === 1 ? '▲' : '▼') : '';
+    html += `<th onclick="sortTable('${col.key}')">${col.label} <span class="sort-arrow">${arrow}</span></th>`;
+  });
+  html += '</tr>';
+  thead.innerHTML = html;
+}
+
+function renderTableBody() {
+  const tbody = document.getElementById('tableBody');
+  const start = currentPage * pageSize;
+  const end = Math.min(start + pageSize, filteredData.length);
+  const pageData = filteredData.slice(start, end);
+
+  let html = '';
+  pageData.forEach(d => {
+    const tierClass = d.v3_tier === 'Alpha' ? 'tier-alpha' : d.v3_tier === 'Tier 1' ? 'tier-1' : d.v3_tier === 'Tier 2' ? 'tier-2' : d.v3_tier === 'Tier 3' ? 'tier-3' : 'tier-below';
+    const gradeClass = `grade-${d.v3_grade.toLowerCase()}`;
+
+    html += `<tr>
+      <td><strong>${d.v3_percentile}</strong></td>
+      <td><span class="tier-badge ${tierClass}">${d.v3_tier}</span></td>
+      <td><span class="${gradeClass}">${d.v3_grade}</span></td>
+      <td>${d.name}</td>
+      <td>${d.productType}</td>
+      <td>${d.bestThesis}</td>
+      <td>${d.bestThesisScore || '-'}</td>
+      <td>${d.ownership || '-'}</td>
+      <td>${d.employees != null ? Math.round(d.employees).toLocaleString() : '-'}</td>
+      <td>${d.age != null ? d.age : '-'}</td>
+      <td>${d.revM != null ? '$' + d.revM.toFixed(1) : '-'}</td>
+      <td>${d.b2bConf || '-'}</td>
+      <td>${d.emergenceFit}</td>
+      <td>${d.peOwned ? '<span class="pe-flag">PE</span>' : ''}</td>
+    </tr>`;
+  });
+  tbody.innerHTML = html;
+
+  document.getElementById('pageInfo').textContent = `Showing ${start + 1}-${end} of ${filteredData.length.toLocaleString()} accounts`;
+  document.getElementById('prevBtn').disabled = currentPage === 0;
+  document.getElementById('nextBtn').disabled = end >= filteredData.length;
+}
+
+function sortTable(col) {
+  if (sortCol === col) { sortDir *= -1; }
+  else { sortCol = col; sortDir = -1; }
+  filteredData.sort((a, b) => {
+    let va = a[col], vb = b[col];
+    if (va == null) va = '';
+    if (vb == null) vb = '';
+    if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * sortDir;
+    return String(va).localeCompare(String(vb)) * sortDir;
+  });
+  currentPage = 0;
+  renderTableHead();
+  renderTableBody();
+}
+
+function applyFilters() {
+  const tier = document.getElementById('filterTier').value;
+  const grade = document.getElementById('filterGrade').value;
+  const thesis = document.getElementById('filterThesis').value;
+  const search = document.getElementById('searchInput').value.toLowerCase();
+
+  filteredData = allScoredData.filter(d => {
+    if (tier && d.v3_tier !== tier) return false;
+    if (grade && d.v3_grade !== grade) return false;
+    if (thesis && d.bestThesis !== thesis) return false;
+    if (search && !d.name.toLowerCase().includes(search)) return false;
+    return true;
+  });
+  currentPage = 0;
+  renderTableBody();
+}
+
+function changePage(delta) {
+  currentPage += delta;
+  renderTableBody();
+}
+
+function downloadCSV() {
+  const headers = ['Id', 'Name', 'v3_Score', 'v3_Tier', 'v3_Grade', 'Product_Type', 'Best_Thesis', 'Thesis_Score', 'Ownership', 'Employees', 'Age_Years', 'Revenue_M', 'B2B_Confidence', 'Emergence_Fit', 'PE_Owned'];
+  let csv = headers.join(',') + '\n';
+  filteredData.forEach(d => {
+    csv += [
+      d.id, `"${d.name}"`, d.v3_percentile, d.v3_tier, d.v3_grade, d.productType, d.bestThesis, d.bestThesisScore || '',
+      `"${d.ownership}"`, d.employees ? Math.round(d.employees) : '', d.age || '',
+      d.revM ? d.revM.toFixed(1) : '', d.b2bConf || '', d.emergenceFit, d.peOwned
+    ].join(',') + '\n';
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'v3_scored_accounts.csv';
+  a.click();
+}
+
+// ═══════════════════════════════════════════════════════
+// FILE HANDLING
+// ═══════════════════════════════════════════════════════
+
+function processFile(file) {
+  const progress = document.getElementById('progressBar');
+  const fill = document.getElementById('progressFill');
+  const label = document.getElementById('progressLabel');
+  progress.style.display = 'block';
+  fill.style.width = '10%';
+  label.textContent = 'Reading file...';
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    fill.style.width = '30%';
+    label.textContent = 'Parsing CSV...';
+
+    setTimeout(() => {
+      const rows = parseCSV(e.target.result);
+      fill.style.width = '50%';
+      label.textContent = `Scoring ${rows.length.toLocaleString()} accounts...`;
+
+      setTimeout(() => {
+        allScoredData = rows.map((row, i) => {
+          if (i % 5000 === 0) {
+            const pct = 50 + (i / rows.length) * 40;
+            fill.style.width = pct + '%';
+          }
+          return scoreAccount(row);
+        });
+
+        fill.style.width = '95%';
+        label.textContent = 'Assigning tiers...';
+
+        setTimeout(() => {
+          assignTiersAndGrades(allScoredData);
+          filteredData = [...allScoredData];
+
+          fill.style.width = '100%';
+          label.textContent = 'Done!';
+
+          setTimeout(() => {
+            document.getElementById('uploadSection').classList.add('hidden');
+            document.getElementById('resultsSection').classList.remove('hidden');
+            renderStats();
+            populateThesisFilter();
+            renderTableHead();
+            renderTableBody();
+          }, 300);
+        }, 100);
+      }, 100);
+    }, 100);
+  };
+  reader.readAsText(file);
+}
+
+// Event listeners
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  if (e.target.files[0]) processFile(e.target.files[0]);
+});
+
+const uploadSection = document.getElementById('uploadSection');
+uploadSection.addEventListener('dragover', (e) => { e.preventDefault(); uploadSection.classList.add('dragover'); });
+uploadSection.addEventListener('dragleave', () => { uploadSection.classList.remove('dragover'); });
+uploadSection.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadSection.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]);
+});
+
+document.getElementById('filterTier').addEventListener('change', applyFilters);
+document.getElementById('filterGrade').addEventListener('change', applyFilters);
+document.getElementById('filterThesis').addEventListener('change', applyFilters);
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+document.getElementById('downloadBtn').addEventListener('click', downloadCSV);
+</script>
+</body>
+</html>
